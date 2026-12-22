@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useReducer } from 'react'
-import { ads, waves } from './scenarios'
+import { loadWave, resetWaves, waveAt } from './ai'
+import { ads } from './scenarios'
 
 // How much of the workspace each window uses
 export const cost = { app: 10, mail: 10, chat: 10, web: 20, files: 25, ad: 5, security: 5, disk: 5, virus: 5, offline: 5 }
@@ -8,11 +9,11 @@ export const capacityOf = (s) => Math.min(100, s.windows.reduce((sum, w) => sum 
 const BEST_KEY = 'zero-tab-best'
 const readBest = () => { try { return Number(localStorage.getItem(BEST_KEY)) || 0 } catch { return 0 } }
 
-export const deadlineOf = (s) => Math.max(15, waves[s.wave % waves.length].deadline - (s.level - 1) * 3)
+export const deadlineOf = (s) => Math.max(15, waveAt(s.wave).deadline - (s.level - 1) * 3)
 
 // The request itself also shows up in Chat or Mail
 const itemsFor = (wave) => {
-  const { from, title, items } = waves[wave % waves.length]
+  const { from, title, items } = waveAt(wave)
   const request = {
     app: from.app, request: true, text: from.text, date: 'Just now', truth: 'irrelevant',
     ...(from.app === 'mail' ? { name: title, sender: from.name, address: 'lead@pixelco.example' } : { name: from.name }),
@@ -36,7 +37,7 @@ function openWindow(s, key, kind, data) {
 const close = (s, uid) => ({ ...s, windows: s.windows.filter((w) => w.uid !== uid) })
 
 function startWave(s, wave) {
-  const { from, deadline } = waves[wave % waves.length]
+  const { from, deadline } = waveAt(wave)
   const next = { ...s, wave, result: null, items: itemsFor(wave) }
   next.timeLeft = deadlineOf(next) || deadline
   return toast(next, from.app === 'mail' ? 'mail' : 'chat', `${from.name}: new request!`)
@@ -88,6 +89,7 @@ function systemTick(s) {
 }
 
 function initial() {
+  resetWaves()
   const base = { score: 0, best: readBest(), hearts: 3, combo: 0, done: 0, level: 1, time: 0, windows: [], toasts: [], reported: [], uid: 0, z: 1, paused: false, over: null, diskFull: false, virus: null, offline: null }
   return startWave(base, 0)
 }
@@ -138,7 +140,7 @@ function act(s, a) {
       if (a.item.truth !== 'correct')
         return loseHeart(s, a.item.truth === 'fake' ? 'Oh no, that one was fake!' : 'Real, but not what they asked for.')
       const combo = s.combo + 1
-      const points = waves[s.wave % waves.length].reward * (combo >= 5 ? 2 : 1) + s.timeLeft * 3
+      const points = waveAt(s.wave).reward * (combo >= 5 ? 2 : 1) + s.timeLeft * 3
       const done = s.done + 1
       return {
         ...s, combo, done, score: s.score + points, level: 1 + Math.floor(done / 2),
@@ -184,6 +186,9 @@ export function useGame() {
   useEffect(() => {
     try { localStorage.setItem(BEST_KEY, String(game.best)) } catch { /* storage blocked */ }
   }, [game.best])
+
+  // Fetch the next mission early so the player never waits
+  useEffect(() => { loadWave(game.wave + 2) }, [game.wave])
 
   const open = useCallback((key, kind, data) => dispatch({ type: 'open', key, kind, data }), [])
   return { game, dispatch, open }

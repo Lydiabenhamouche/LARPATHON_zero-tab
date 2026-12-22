@@ -1,11 +1,11 @@
 import Sticker from './Sticker'
 import { deadlineOf } from '../game/useGame'
-import { waves } from '../game/scenarios'
+import { waveAt } from '../game/ai'
 
 const severity = { Low: 'bg-mint', Medium: 'bg-sunny', High: 'bg-tangerine', Critical: 'bg-coral' }
 
 export default function MissionPanel({ game }) {
-  const task = waves[game.wave % waves.length]
+  const task = waveAt(game.wave)
   const total = deadlineOf(game)
   const { result, timeLeft } = game
   const isNew = !result && total - timeLeft < 4
@@ -35,6 +35,7 @@ export default function MissionPanel({ game }) {
           <div className="h-4 overflow-hidden rounded-full border-3 border-ink bg-white" aria-hidden="true">
             <div className={`h-full transition-all duration-1000 ease-linear ${urgent ? 'bg-red-600' : 'bg-plum'}`} style={{ width: `${(timeLeft / total) * 100}%` }} />
           </div>
+          {task.taunt && <p className="mt-2 rounded-xl bg-lilac p-2 text-sm">AI villain: {task.taunt}</p>}
           <p className="mt-2 text-sm"><Sticker name="chat" size={16} className="mr-1" />{task.from.name}: “{task.from.text}”</p>
         </>
       )}
