@@ -26,6 +26,6 @@ Rules:
 - Only the correct item matches the goal. The player must be able to tell from what is shown.
 - Simple English, student life, safe for teenagers. Invented names. Web and mail domains end in .example.
 - Keep every string short (under 90 characters).
-- Pick a new situation. Random seed: ${Math.floor(Math.random() * 100000)}`;
 - The goal may only use details visible in the items: web items have no email sender and no tags.
+- Pick a new situation. Random seed: ${Math.floor(Math.random() * 100000)}`;
 }
