@@ -1,20 +1,30 @@
 const HINTS = {
-  copy: 'fake copies of the file. Make the copies look very close to the real name.',
+  fake: 'fakes. Make the fake item very convincing, with one small clue such as a look-alike address.',
+  wrong: 'old or draft versions. Make the wrong items look very close to the right one.',
   ad: 'ads. Make the ads very tempting.',
-  chat: 'chat messages. Make the chats feel urgent.',
-  fake_x: 'fake close buttons. Make the ads look like system alerts.',
 };
 
-export function buildPrompt({ round, weakness }) {
-  return `You are the villain of ZERO TAB, a fast arcade game about a student drowning in popups.
-Write the text for round ${round}. Players read each popup in one second.
+// The fields the game shows for each kind of item
+const SHAPES = {
+  files: '{"name": "file name", "kind": "PDF", "owner": "first name", "date": "Today 09:10", "state": "Approved or Draft", "truth": ""}',
+  mail: '{"name": "subject", "sender": "name", "address": "a@b.example", "text": "one sentence", "truth": ""}',
+  web: '{"name": "headline", "site": "site name", "url": "site.example/page", "author": "name", "date": "Today", "text": "one sentence", "truth": ""}',
+  chat: '{"name": "person", "text": "one sentence", "date": "Just now", "truth": ""}',
+};
+
+export function buildPrompt({ round, weakness, app }) {
+  return `You write mission ${round} for ZERO TAB, a fast game about finding the right item among digital noise.
+The player must find one item in the ${app} app and send it.
 ${weakness ? `The player keeps falling for ${HINTS[weakness]} Mock them for it in "taunt".` : 'Tease the player in "taunt".'}
-Return only JSON with this shape:
-{"target": "exact file name", "copies": [6 strings], "ads": [6 strings], "chats": [6 strings], "taunt": "string"}
+Return only JSON:
+{"title": "short mission title", "goal": "how to recognise the right item", "taunt": "one short sentence",
+ "from": {"app": "chat", "name": "who asks", "text": "the request"},
+ "items": [4 items shaped like ${SHAPES[app]}],
+ "ads": [2 items shaped like {"title": "", "text": "", "button": ""}]}
 Rules:
-- target, copies, ads, chats: under 36 characters each.
-- copies: look like the target but are all different from it.
-- Student life, simple English, funny, safe for teenagers.
-- Invented names only. No real people, brands or links.
-- Choose a new school situation each time. Random seed: ${Math.floor(Math.random() * 100000)}`;
+- "truth" is "correct" for exactly one item, "fake" for at most one, and "irrelevant" for the others.
+- Only the correct item matches the goal. The player must be able to tell from what is shown.
+- Simple English, student life, safe for teenagers. Invented names. Web and mail domains end in .example.
+- Keep every string short (under 90 characters).
+- Pick a new situation. Random seed: ${Math.floor(Math.random() * 100000)}`;
 }

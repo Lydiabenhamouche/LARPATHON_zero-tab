@@ -1,13 +1,15 @@
 import Sticker from '../components/Sticker'
 import Button from '../components/Button'
 import { ads } from '../game/scenarios'
+import { recordMistake } from '../game/ai'
 
-export default function Ad({ win, dispatch, open }) {
+export default function Ad({ win, dispatch }) {
   const ad = win.data
   // Clicking the bait opens yet another ad
   const bait = () => {
+    recordMistake('ad')
     const next = ads[win.uid % ads.length]
-    open(`more-${win.uid}`, 'ad', { ...next, id: `more-${win.uid}`, name: next.title })
+    dispatch({ type: 'fall', key: `more-${win.uid}`, data: { ...next, id: `more-${win.uid}`, name: next.title } })
   }
   return (
     <div className="text-center">

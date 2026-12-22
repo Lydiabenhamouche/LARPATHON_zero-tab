@@ -1,4 +1,5 @@
 import Sticker from '../components/Sticker'
+import { recordMistake } from '../game/ai'
 import Button from '../components/Button'
 
 // Shows clues. It never says "this is fake": the player decides.
@@ -18,7 +19,10 @@ export default function Security({ win, dispatch }) {
         ))}
       </dl>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button color="mint" onClick={() => dispatch({ type: 'trust', item, uid: win.uid })}><Sticker name="thumb" size={16} className="mr-1" />Trust</Button>
+        <Button color="mint" onClick={() => {
+          if (item.truth === 'fake') recordMistake('fake')
+          dispatch({ type: 'trust', item, uid: win.uid })
+        }}><Sticker name="thumb" size={16} className="mr-1" />Trust</Button>
         <Button color="coral" onClick={() => dispatch({ type: 'report', item })}><Sticker name="flag" size={16} className="mr-1" />Report</Button>
       </div>
     </>

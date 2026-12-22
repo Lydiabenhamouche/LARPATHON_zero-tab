@@ -23,6 +23,11 @@
   --animate-float: float 4s ease-in-out infinite;
   --animate-wiggle: wiggle 1.2s ease-in-out infinite;
 
+  --animate-shake: shake 0.25s linear infinite;
+  --animate-load: load 2.6s ease-out forwards;
+
+  @keyframes shake { 25% { translate: -8px 4px; } 75% { translate: 8px -4px; } }
+  @keyframes load { from { width: 0; } to { width: 100%; } }
   @keyframes pop { from { scale: 0.6; opacity: 0; } }
   @keyframes float { 50% { translate: 0 -12px; } }
   @keyframes wiggle { 25% { rotate: -2deg; } 75% { rotate: 2deg; } }

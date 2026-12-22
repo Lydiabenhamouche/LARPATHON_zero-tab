@@ -1,0 +1,6 @@
+{
+  "framework": null,
+  "installCommand": "npm --prefix zero-tab ci",
+  "buildCommand": "npm --prefix zero-tab run build",
+  "outputDirectory": "zero-tab/dist"
+}

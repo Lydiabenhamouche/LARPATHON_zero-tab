@@ -20,6 +20,7 @@ export default function Hud({ game, onPause, open }) {
       <p className="toon rounded-full bg-white px-4 py-1">Level {game.level} · {clock}</p>
       {game.combo >= 3 && <p className="toon animate-wiggle rounded-full bg-sunny px-4 py-1"><Sticker name="flame" className="mr-1" />Combo x{game.combo}</p>}
 
+      {game.adsFallen > 0 && <p className="toon rounded-full bg-coral px-4 py-1">Ads clicked {game.adsFallen % 3 || 3}/3</p>}
       {alerts.map(([kind, label]) => (
         <Button key={kind} color="coral" onClick={() => open(kind, kind)}><Sticker name={kind} className="mr-1" />{label}</Button>
       ))}

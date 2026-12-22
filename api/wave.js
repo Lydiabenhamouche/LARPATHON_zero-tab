@@ -1,6 +1,5 @@
 import { buildPrompt } from './_prompt.js';
 import { cleanContent } from './_validate.js';
-import { randomFallback } from './_fallback.js';
 import { buildWave, readInput } from './_rules.js';
 
 async function askModel(model, key, prompt) {
@@ -13,7 +12,7 @@ async function askModel(model, key, prompt) {
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: { responseMimeType: 'application/json' },
       }),
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(8000),
     },
   );
   if (!res.ok) throw new Error(`Gemini error ${res.status}`);
@@ -32,11 +31,15 @@ async function askAI(prompt) {
     return askModel('gemini-3.1-flash-lite', key, prompt);
   }
 }
+export const config = { maxDuration: 30 };
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   if (req.method === 'OPTIONS') return res.status(204).end();
+  // Open /api/wave in a browser to check that the backend is alive
+  if (req.method === 'GET') return res.status(200).json({ ok: true, keySet: Boolean(process.env.GEMINI_API_KEY) });
   if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST' });
 
   let body = {};
@@ -47,14 +50,12 @@ export default async function handler(req, res) {
   }
   const input = readInput(body);
 
-  let content;
-  let source = 'ai';
   try {
-    content = cleanContent(await askAI(buildPrompt(input)));
+    const content = cleanContent(await askAI(buildPrompt(input)), input.app);
+    return res.status(200).json({ source: 'ai', wave: buildWave(input, content) });
   } catch (err) {
-    console.error('Using backup wave:', err.message);
-    content = randomFallback();
-    source = 'fallback';
+    // The game has built-in missions, so it keeps running without this one
+    console.error('No AI wave:', err.message);
+    return res.status(200).json({ source: 'fallback', wave: null, reason: err.message });
   }
-  return res.status(200).json({ source, ...buildWave(input, content) });
 }

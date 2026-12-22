@@ -1,1 +1,2 @@
-{ "name": "zero-tab", "private": true, "type": "module" }
+{ "name": "zero-tab", "private": true, "type": "module",
+  "scripts": { "api": "node --env-file=.env local.js", "web": "npm --prefix zero-tab run dev" } }
