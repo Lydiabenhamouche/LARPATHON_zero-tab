@@ -31,11 +31,15 @@ async function askAI(prompt) {
     return askModel('gemini-3.1-flash-lite', key, prompt);
   }
 }
+export const config = { maxDuration: 30 };
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   if (req.method === 'OPTIONS') return res.status(204).end();
+  // Open /api/wave in a browser to check that the backend is alive
+  if (req.method === 'GET') return res.status(200).json({ ok: true, keySet: Boolean(process.env.GEMINI_API_KEY) });
   if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST' });
 
   let body = {};
@@ -52,6 +56,6 @@ export default async function handler(req, res) {
   } catch (err) {
     // The game has built-in missions, so it keeps running without this one
     console.error('No AI wave:', err.message);
-    return res.status(200).json({ source: 'fallback', wave: null });
+    return res.status(200).json({ source: 'fallback', wave: null, reason: err.message });
   }
 }

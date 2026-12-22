@@ -1,4 +1,7 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import VideoAd from '../components/VideoAd'
+import { resetWaves } from '../game/ai'
+import Crash from './Crash'
 import Button from '../components/Button'
 import Hud from '../components/Hud'
 import MissionPanel from '../components/MissionPanel'
@@ -31,8 +34,16 @@ const styles = {
   security: { title: 'Security check', icon: 'shield', color: 'bg-white', width: 320, Body: Security },
 }
 
+// Messages and mails the player has not opened yet
+const unreadCounts = (game) => {
+  const count = (app) => game.items.filter((i) => i.app === app && !game.read.includes(i.id)).length
+  return { mail: count('mail'), chat: count('chat') }
+}
+
 export default function GameScreen() {
   const { game, dispatch, open } = useGame()
+  const [crashed, setCrashed] = useState(false)
+  const showGameOver = useCallback(() => setCrashed(true), [])
 
   // Keyboard shortcuts: 1-4 open apps, P pauses
   useEffect(() => {
@@ -40,13 +51,20 @@ export default function GameScreen() {
       if (e.ctrlKey || e.metaKey || e.altKey) return
       if (e.key.toLowerCase() === 'p') return dispatch({ type: 'pause' })
       const id = Object.keys(apps)[Number(e.key) - 1]
-      if (id && !game.paused) open(`app-${id}`, 'app', { app: id })
+      if (id && !game.paused && !game.video) open(`app-${id}`, 'app', { app: id })
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [dispatch, open, game.paused])
+  }, [dispatch, open, game.paused, game.video])
 
-  if (game.over) return <GameOver game={game} onRestart={() => dispatch({ type: 'restart' })} />
+  const restart = () => {
+    setCrashed(false)
+    resetWaves()
+    dispatch({ type: 'restart' })
+  }
+
+  if (game.over && !crashed) return <Crash reason={game.over} onDone={showGameOver} />
+  if (game.over) return <GameOver game={game} onRestart={restart} />
 
   if (game.paused)
     return (
@@ -67,21 +85,22 @@ export default function GameScreen() {
               const { app } = win.data
               return (
                 <Window key={win.uid} win={win} dispatch={dispatch} title={apps[app].label} icon={{ mail: 'mail', files: 'folder', web: 'globe', chat: 'chat' }[app]} color={apps[app].color} width={380}>
-                  <AppList app={app} items={game.items} open={open} offline={game.offline} />
+                  <AppList app={app} items={game.items} open={open} offline={game.offline} read={game.read} />
                 </Window>
               )
             }
             const { Body, ...style } = styles[win.kind]
             return (
               <Window key={win.uid} win={win} dispatch={dispatch} {...style}>
-                <Body win={win} dispatch={dispatch} open={open} virus={game.virus} offline={game.offline} />
+                <Body win={win} dispatch={dispatch} open={open} virus={game.virus} offline={game.offline} deleted={game.deleted} />
               </Window>
             )
           })}
         </main>
       </div>
       <Toasts toasts={game.toasts} dispatch={dispatch} />
-      <Taskbar open={open} />
+      <Taskbar open={open} unread={unreadCounts(game)} />
+      {game.video && <VideoAd time={game.video.time} dispatch={dispatch} />}
     </>
   )
 }

@@ -6,6 +6,10 @@ let queue = []
 let chosen = []
 let loading = false
 
+// 'waiting' until the backend answers, then 'ai' or 'offline'
+let status = 'waiting'
+export const aiStatus = () => status
+
 export const recordMistake = (kind) => { fooledBy[kind] += 1 }
 
 // Mission number n: an AI one if it is ready, otherwise a built-in one.
@@ -26,13 +30,16 @@ export async function loadWave(round) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ round, stats: { fooledBy } }),
     })
-    const { wave } = await res.json()
+    const { wave, reason } = await res.json()
+    status = wave ? 'ai' : 'offline'
+    if (reason) console.warn('No AI mission:', reason)
     if (wave) {
       queue.push({ ...wave, ai: true })
       const icons = ['gift', 'pizza', 'cat', 'gem']
       wave.ads.forEach((ad) => ads.push({ ...ad, icon: icons[ads.length % icons.length], truth: 'irrelevant' }))
     }
   } catch {
+    status = 'offline'
     // No backend: the built-in missions are used
   } finally {
     loading = false

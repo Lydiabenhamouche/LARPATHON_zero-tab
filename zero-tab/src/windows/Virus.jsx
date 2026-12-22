@@ -9,7 +9,7 @@ const files = [
   { name: 'Meeting_notes.docx', info: 'by Lina' },
 ]
 
-export default function Virus({ virus, dispatch }) {
+export default function Virus({ virus, dispatch, deleted }) {
   const { left, scan } = virus
   return (
     <>
@@ -25,8 +25,8 @@ export default function Virus({ virus, dispatch }) {
       )}
       {scan === 100 && (
         <>
-          <p className="mt-2 text-sm">Check done. Tick the infected files.</p>
-          <Checklist files={files} button="Remove virus" onDone={() => dispatch({ type: 'clean', problem: 'virus' })} onWrong={() => dispatch({ type: 'warn', text: 'Not quite. Look at the file endings.' })} />
+          <p className="mt-2 text-sm">Check done. Infected files have an unknown maker.</p>
+          <Checklist kind="virus" files={files} what="infected" button="Delete ticked files" deleted={deleted} dispatch={dispatch} />
         </>
       )}
     </>
