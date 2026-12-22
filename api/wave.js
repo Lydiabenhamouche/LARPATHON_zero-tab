@@ -3,10 +3,7 @@ import { cleanContent } from './_validate.js';
 import { randomFallback } from './_fallback.js';
 import { buildWave, readInput } from './_rules.js';
 
-async function askAI(prompt) {
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) throw new Error('GEMINI_API_KEY is missing');
-  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+async function askModel(model, key, prompt) {
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
@@ -16,7 +13,7 @@ async function askAI(prompt) {
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: { responseMimeType: 'application/json' },
       }),
-      signal: AbortSignal.timeout(7000),
+      signal: AbortSignal.timeout(5000),
     },
   );
   if (!res.ok) throw new Error(`Gemini error ${res.status}`);
@@ -24,6 +21,17 @@ async function askAI(prompt) {
   return JSON.parse(data.candidates[0].content.parts[0].text);
 }
 
+async function askAI(prompt) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new Error('GEMINI_API_KEY is missing');
+  const first = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+  try {
+    return await askModel(first, key, prompt);
+  } catch (err) {
+    console.error(`${first} failed: ${err.message}. Trying another model.`);
+    return askModel('gemini-3.1-flash-lite', key, prompt);
+  }
+}
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
